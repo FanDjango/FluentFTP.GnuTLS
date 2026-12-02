@@ -1,6 +1,7 @@
 #!/bin/bash
+set -euo pipefail
 
-THOME=/home/user
+THOME=$HOME
 
 # We are building on this arch, typically Win11 -> WSL2: debian(trixie)
 TBUILD=x86_64-pc-linux-gnu
@@ -9,6 +10,16 @@ TBUILD=x86_64-pc-linux-gnu
 THOST=aarch64-w64-mingw32
 TCC=$THOST-gcc
 TSTRIP=$THOST-strip
+
+# TCC=$THOST-gcc (i.e. aarch64-w64-mingw32-gcc) is not provided by
+# Debian trixie's mingw-w64/gcc-mingw-w64 package — that package only
+# ships i686 and x86-64 targets (confirmed via packages.debian.org).
+# apt install mingw-w64 will not give you an ARM64 cross-compiler.
+# You'll need a separate toolchain such as llvm-mingw (which does
+# provide aarch64-w64-mingw32-gcc/-ar/-ranlib as clang-based wrapper
+# binaries) installed and on PATH before this script will work.
+
+command -v $TCC || { echo "Missing $TCC - install llvm-mingw"; exit 1; }
 
 # Paths
 TBASE=$THOME/build-gnutls-dlls/src-$THOST

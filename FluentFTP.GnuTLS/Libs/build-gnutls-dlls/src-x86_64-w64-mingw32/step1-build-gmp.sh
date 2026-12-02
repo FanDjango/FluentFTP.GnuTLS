@@ -1,6 +1,7 @@
 #!/bin/bash
+set -euo pipefail
 
-THOME=/home/user
+THOME=$HOME
 
 # We are building on this arch, typically Win11 -> WSL2: debian(trixie)
 # apt install mingw-w64
@@ -45,7 +46,7 @@ mkdir -p downloads
 
 cd downloads
 
-rm $TVER.tar.lz
+rm -f $TVER.tar.lz
 rm -rf $TVER
 
 wget https://ftp.gnu.org/gnu/gmp/$TVER.tar.lz

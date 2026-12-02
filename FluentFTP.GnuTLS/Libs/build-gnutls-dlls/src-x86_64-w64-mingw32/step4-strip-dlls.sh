@@ -1,6 +1,7 @@
 #!/bin/bash
+set -euo pipefail
 
-THOME=/home/user
+THOME=$HOME
 
 # We are building on this arch, typically Win11 -> WSL2: debian(trixie)
 # apt install mingw-w64
