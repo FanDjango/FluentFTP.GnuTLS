@@ -4,12 +4,16 @@ set -euo pipefail
 THOME=$HOME
 
 # We are building on this arch, typically Win11 -> WSL2: debian(trixie)
+# obtain and install llvm-mingw
 TBUILD=x86_64-pc-linux-gnu
 
 # Target ARM64/Win64
 THOST=aarch64-w64-mingw32
 TCC=$THOST-gcc
+TCPP=$THOST-g++
+TAR=$THOST-ar
 TSTRIP=$THOST-strip
+TRANLIB=$THOST-ranlib
 
 # TCC=$THOST-gcc (i.e. aarch64-w64-mingw32-gcc) is not provided by
 # Debian trixie's mingw-w64/gcc-mingw-w64 package — that package only

@@ -4,12 +4,15 @@ set -euo pipefail
 THOME=$HOME
 
 # We are building on this arch, typically Win11 -> WSL2: debian(trixie)
+# obtain and install llvm-mingw
 TBUILD=x86_64-pc-linux-gnu
 
 # Target ARM64/Win64
 THOST=aarch64-w64-mingw32
 TCC=$THOST-gcc
+TCPP=$THOST-g++
 TAR=$THOST-ar
+TSTRIP=$THOST-strip
 TRANLIB=$THOST-ranlib
 
 # TCC=$THOST-gcc (i.e. aarch64-w64-mingw32-gcc) is not provided by
@@ -64,6 +67,8 @@ cd downloads
 rm -f $TVER.tar.lz
 rm -rf $TVER
 
+command -v lzip >/dev/null 2>&1 || { echo "Error: lzip is required to extract .tar.lz files."; exit 1; }
+
 wget https://ftp.gnu.org/gnu/gmp/$TVER.tar.lz
 tar xvf $TVER.tar.lz
 
@@ -80,8 +85,10 @@ cd $TVER
 --disable-static \
 CFLAGS="-Wno-attributes"
 
-make -j
+make -j$(nproc)
 make install
+
+ls -l "$TPREFIX/bin/"libgmp-10.dll || { echo "Error: libgmp-10.dll not found in $TPREFIX/bin"; exit 1; }
 
 cd $TBASE/downloads
 

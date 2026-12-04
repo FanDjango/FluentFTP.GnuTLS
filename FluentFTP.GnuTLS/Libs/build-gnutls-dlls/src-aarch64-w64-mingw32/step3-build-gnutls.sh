@@ -4,12 +4,15 @@ set -euo pipefail
 THOME=$HOME
 
 # We are building on this arch, typically Win11 -> WSL2: debian(trixie)
+# obtain and install llvm-mingw
 TBUILD=x86_64-pc-linux-gnu
 
 # Target ARM64/Win64
 THOST=aarch64-w64-mingw32
 TCC=$THOST-gcc
+TCPP=$THOST-g++
 TAR=$THOST-ar
+TSTRIP=$THOST-strip
 TRANLIB=$THOST-ranlib
 
 # TCC=$THOST-gcc (i.e. aarch64-w64-mingw32-gcc) is not provided by
@@ -91,8 +94,13 @@ cd $TVER
 --enable-threads=windows \
 --disable-tools
 
-make -j
+make -j$(nproc)
 make install
+
+ls -l "$TPREFIX/bin/"libgnutls-30.dll || { echo "Error: libgnutls-30.dll not found in $TPREFIX/bin"; exit 1; }
+
+cp "$($TCPP --print-file-name=libgcc_s_seh-1.dll)" /$TBASE/compiled/bin/libgcc_s_seh-1.dll
+cp "$($TCPP --print-file-name=libwinpthread-1.dll)" /$TBASE/compiled/bin/libwinpthread-1.dll
 
 cd $TBASE/downloads
 

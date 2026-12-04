@@ -9,7 +9,11 @@ TBUILD=x86_64-pc-linux-gnu
 
 # Target x86_64/Win64
 THOST=x86_64-w64-mingw32
-TCC=gcc # = x86_64-w64-mingw32-gcc
+TCC=gcc # x86_64-w64-mingw32-gcc
+TCPP=$THOST-g++
+TAR=$THOST-ar
+TSTRIP=$THOST-strip
+TRANLIB=$THOST-ranlib
 
 # Paths
 TBASE=$THOME/build-gnutls-dlls/src-$THOST
@@ -49,6 +53,8 @@ cd downloads
 rm -f $TVER.tar.lz
 rm -rf $TVER
 
+command -v lzip >/dev/null 2>&1 || { echo "Error: lzip is required to extract .tar.lz files."; exit 1; }
+
 wget https://ftp.gnu.org/gnu/gmp/$TVER.tar.lz
 tar xvf $TVER.tar.lz
 
@@ -63,8 +69,10 @@ CC_FOR_BUILD=$TCC ./configure \
 --enable-fat \
 CFLAGS="-Wno-attributes"
 
-make -j
+make -j$(nproc)
 make install
+
+ls -l "$TPREFIX/bin/"libgmp-10.dll || { echo "Error: libgmp-10.dll not found in $TPREFIX/bin"; exit 1; }
 
 cd $TBASE/downloads
 
