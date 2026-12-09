@@ -1,11 +1,66 @@
 <Project>
 
-	<ItemGroup>
-		<ContentWithTargetPath Include="$(MSBuildThisFileDirectory)/../content/*.dll">
-			<PublishState>Included</PublishState>
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-			<TargetPath>%(Filename)%(Extension)</TargetPath>
-		</ContentWithTargetPath>
-	</ItemGroup>
+	<!--
+		Selects the set of native GnuTLS .dll files that matches the target CPU architecture
+		and copies them (flat, without any sub folders) next to the output assembly.
+		This is independent of the target framework.
+
+		Selection order:
+		  1. RuntimeIdentifier         (win-x64, win-arm64, ...)
+		  2. PlatformTarget / Platform (x64, ARM64)
+		  3. AnyCPU                    -> architecture of the machine we are building on
+	-->
+
+	<!--
+		Force an override by setting GnuTlsNativeDirX64 / GnuTlsNativeDirArm64
+		before this file is imported. In the nuget package, the defaults apply.
+	-->
+	<PropertyGroup>
+		<GnuTlsNativeDirX64 Condition="'$(GnuTlsNativeDirX64)' == ''">$(MSBuildThisFileDirectory)native\win-x64\</GnuTlsNativeDirX64>
+		<GnuTlsNativeDirArm64 Condition="'$(GnuTlsNativeDirArm64)' == ''">$(MSBuildThisFileDirectory)native\win-arm64\</GnuTlsNativeDirArm64>
+	</PropertyGroup>
+
+	<Target Name="FluentFtpGnuTlsSelectNativeFiles" BeforeTargets="AssignTargetPaths">
+
+		<PropertyGroup>
+			<_GnuTlsTargetsWindows Condition="'$(RuntimeIdentifier)' != '' and $(RuntimeIdentifier.StartsWith('win'))">true</_GnuTlsTargetsWindows>
+			<_GnuTlsTargetsWindows Condition="'$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT'">true</_GnuTlsTargetsWindows>
+
+			<_GnuTlsArch></_GnuTlsArch>
+			<_GnuTlsArch Condition="'$(RuntimeIdentifier)' != '' and $(RuntimeIdentifier.Contains('arm64'))">arm64</_GnuTlsArch>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == '' and '$(RuntimeIdentifier)' != '' and $(RuntimeIdentifier.Contains('x64'))">x64</_GnuTlsArch>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == '' and '$(RuntimeIdentifier)' != ''">unsupported</_GnuTlsArch>
+
+			<_GnuTlsPlatform>$(PlatformTarget)</_GnuTlsPlatform>
+			<_GnuTlsPlatform Condition="'$(_GnuTlsPlatform)' == ''">$(Platform)</_GnuTlsPlatform>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == '' and '$(_GnuTlsPlatform)' == 'ARM64'">arm64</_GnuTlsArch>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == '' and '$(_GnuTlsPlatform)' == 'x64'">x64</_GnuTlsArch>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == '' and '$(_GnuTlsPlatform)' == 'x86'">unsupported</_GnuTlsArch>
+
+			<_GnuTlsHostArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)</_GnuTlsHostArch>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == '' and '$(_GnuTlsHostArch)' == 'Arm64'">arm64</_GnuTlsArch>
+			<_GnuTlsArch Condition="'$(_GnuTlsArch)' == ''">x64</_GnuTlsArch>
+		</PropertyGroup>
+
+		<Warning Condition="'$(_GnuTlsTargetsWindows)' == 'true' and '$(_GnuTlsArch)' == 'unsupported'"
+				 Text="FluentFTP.GnuTLS: No native GnuTLS libraries are available for RuntimeIdentifier '$(RuntimeIdentifier)' / Platform '$(_GnuTlsPlatform)'. Supported: x64, ARM64." />
+
+		<ItemGroup Condition="'$(_GnuTlsTargetsWindows)' == 'true' and '$(_GnuTlsArch)' == 'x64'">
+			<_GnuTlsNativeFile Include="$(GnuTlsNativeDirX64)*.dll" />
+		</ItemGroup>
+		<ItemGroup Condition="'$(_GnuTlsTargetsWindows)' == 'true' and '$(_GnuTlsArch)' == 'arm64'">
+			<_GnuTlsNativeFile Include="$(GnuTlsNativeDirArm64)*.dll" />
+		</ItemGroup>
+
+		<ItemGroup>
+			<ContentWithTargetPath Include="@(_GnuTlsNativeFile)">
+				<TargetPath>%(Filename)%(Extension)</TargetPath>
+				<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+				<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+				<PublishState>Included</PublishState>
+			</ContentWithTargetPath>
+		</ItemGroup>
+
+	</Target>
 
 </Project>

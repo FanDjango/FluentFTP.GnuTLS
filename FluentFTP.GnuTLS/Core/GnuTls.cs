@@ -428,10 +428,12 @@ namespace FluentFTP.GnuTLS.Core {
 		private static bool IsUnix { get; } = (int)Environment.OSVersion.Platform == 4 || (int)Environment.OSVersion.Platform == 6 || (int)Environment.OSVersion.Platform == 128;
 		private static bool IsLinux { get; } = (int)Environment.OSVersion.Platform == 4 || (int)Environment.OSVersion.Platform == 128;
 		private static bool IsOSX { get; } = (int)Environment.OSVersion.Platform == 6;
+		private static bool IsArm64 { get; } = (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") ?? string.Empty).Equals("ARM64", StringComparison.OrdinalIgnoreCase);
 #else
 		private static bool IsUnix { get; } = RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
 		private static bool IsLinux { get; } = RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
 		private static bool IsOSX { get; } = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+		private static bool IsArm64 { get; } = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
 #endif
 		private static bool IsMono { get; } = Type.GetType("Mono.Runtime") != null;
 
@@ -509,11 +511,20 @@ namespace FluentFTP.GnuTLS.Core {
 				}
 				else {
 					Logging.LogGnuFunc(GnuMessage.FunctionLoader, "*Load (Using the given .dll name prefix)");
-					functionLoader.Load(loadLibraryDllNamePrefix + @"libgcc_s_seh-1.dll", false);
-					functionLoader.Load(loadLibraryDllNamePrefix + @"libgmp-10.dll", false);
-					functionLoader.Load(loadLibraryDllNamePrefix + @"libnettle-8.dll", false);
-					functionLoader.Load(loadLibraryDllNamePrefix + @"libwinpthread-1.dll", false);
-					functionLoader.Load(loadLibraryDllNamePrefix + @"libhogweed-6.dll", false);
+					// The dependency set differs per CPU architecture (see Libs\dll-*-w64)
+					if (IsArm64) {
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libgmp-10.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libnettle-9.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libwinpthread-1.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libhogweed-7.dll", false);
+					}
+					else {
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libgcc_s_seh-1.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libgmp-10.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libnettle-8.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libwinpthread-1.dll", false);
+						functionLoader.Load(loadLibraryDllNamePrefix + @"libhogweed-6.dll", false);
+					}
 					functionLoader.Load(loadLibraryDllNamePrefix + useDllName);
 				}
 			}

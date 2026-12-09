@@ -16,7 +16,7 @@
 		<DocumentationFile>bin\$(Configuration)\$(TargetFramework)\FluentFTP.GnuTLS.xml</DocumentationFile>
 		<SignAssembly>True</SignAssembly>
 		<AssemblyOriginatorKeyFile>sn.snk</AssemblyOriginatorKeyFile>
-		<Version>1.0.40</Version>
+		<Version>1.1.1</Version>
 		<PackageLicenseExpression>LGPL-2.1-only</PackageLicenseExpression>
 		<PackageIcon>logo-nuget.png</PackageIcon>
         <LangVersion>10.0</LangVersion>
@@ -26,32 +26,18 @@
 	</PropertyGroup>
 
     <PropertyGroup>
-		<TargetFrameworks>net7.0;net8.0;net9.0;netstandard2.0;netstandard2.1;net472;net462</TargetFrameworks>
-		<Platforms>AnyCPU;x64</Platforms>
-		<!--
-		    default: content;contentFiles
-
-			Projects using packages.config use the "contents" directory (legacy .csproj)
-			Projects using PackageReference use the "contentFiles" directory (SDK style .csproj)
-
-			We cannot allow "contents" to be populated automatically, as the "Libs\dll-x86_64-w64\..." path
-			is included when MSBUILD would copy the .dll files. So we populate the content folder
-			by ourself.
-
-			We do not need the "contentFiles/any/<framework>/Libs/dll-x86_64-w64/... structure with duplication
-			of the .dll files for each framework - we don't differentiate .ddl files per each framework.
-			So we populate the content folder by ourself. This saves an enormous amount of space.
-		-->
-		<ContentTargetFolders>content;contentFiles</ContentTargetFolders>
+		<TargetFrameworks>net10.0;net9.0;net8.0;net7.0;net6.0;netstandard2.1;netstandard2.0;net472;net462</TargetFrameworks>
+		<Platforms>AnyCPU;x64;ARM64</Platforms>
 
 		<!--
-			We need to know the target platform to copy the correct .dll files to the output folder.
+			The native .dll files are NOT part of the content / contentFiles / runtimes nuget folders.
+			They are delivered via build\FluentFTP.GnuTLS.targets (see below), which selects the
+			x64 or ARM64 set depending on the consuming project's RuntimeIdentifier, platform or host
+			architecture and copies them flat next to the output. This works for every target framework
+			(including .NET Framework) and avoids duplicating the .dll files per framework.
 		-->
-		<GnuTlsNativeDir Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'AnyCPU'">Libs\dll-x86_64-w64</GnuTlsNativeDir>
-		<GnuTlsNativeDir Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'x64'">Libs\dll-x86_64-w64</GnuTlsNativeDir>
-		<GnuTlsNativeDir Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">Libs\dll-aarch64-w64</GnuTlsNativeDir>
-		<GnuTlsNativeDir Condition="'$(RuntimeIdentifier)' == 'win-x64'">Libs\dll-x86_64-w64</GnuTlsNativeDir>
-		<GnuTlsNativeDir Condition="'$(RuntimeIdentifier)' == 'win-arm64'">Libs\dll-aarch64-w64</GnuTlsNativeDir>
+		<GnuTlsNativeDirX64>$(MSBuildProjectDirectory)\Libs\dll-x86_64-w64\</GnuTlsNativeDirX64>
+		<GnuTlsNativeDirArm64>$(MSBuildProjectDirectory)\Libs\dll-aarch64-w64\</GnuTlsNativeDirArm64>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -59,15 +45,10 @@
 	</ItemGroup>
 
 	<!--
-        This copies the .dll files to the respective targetframework folders into
-		the root location where the main executable resides.
-    -->
-    <ItemGroup>
-        <NoneWithTargetPath Include="$(GnuTlsNativeDir)\**">
-            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-            <TargetPath>%(Filename)%(Extension)</TargetPath>
-        </NoneWithTargetPath>
-    </ItemGroup>
+		Use the same selection logic as the nuget package does, to copy the matching native .dll files
+		to the output folder of this project (and of projects referencing it).
+	-->
+	<Import Project="Libs\Helpers\FluentFTP.GnuTLS.targets" />
 
 	<!--
 	N U G E T *******************************************
@@ -92,21 +73,15 @@
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	</PropertyGroup>
 
-	<!-- This copies the .dll files to the package "contentFiles" folders for package reference
-	     projects, but without the path. -->
+	<!-- The native .dll files, one set per CPU architecture, go to build\native\<rid>\ in the package. -->
 	<ItemGroup>
-		<None Include="$(GnuTlsNativeDir)\**">
+		<None Include="Libs\dll-x86_64-w64\*.dll">
 			<Pack>True</Pack>
-			<PackagePath>\contentFiles\%(Filename)%(Extension)</PackagePath>
+			<PackagePath>build\native\win-x64\</PackagePath>
 		</None>
-	</ItemGroup>
-
-	<!-- This copies the .dll files to the package "content" folder for packages.config projects,
-		 but without the path. -->
-	<ItemGroup>
-		<None Include="$(GnuTlsNativeDir)\**">
+		<None Include="Libs\dll-aarch64-w64\*.dll">
 			<Pack>True</Pack>
-			<PackagePath>\content\%(Filename)%(Extension)</PackagePath>
+			<PackagePath>build\native\win-arm64\</PackagePath>
 		</None>
 	</ItemGroup>
 
