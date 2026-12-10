@@ -524,7 +524,7 @@ namespace FluentFTP.GnuTLS {
 
 		internal static bool Validate(bool log) {
 
-			string gnuTlsVersionNeededOnWindows = "3.8.12";
+			Version minimumNeededGnuTlsVersion = Version.Parse("3.8.0");
 
 			PlatformID platformID = Environment.OSVersion.Platform;
 
@@ -563,10 +563,11 @@ namespace FluentFTP.GnuTLS {
 				}
 			}
 
-			// Under windows, we need the explicitly built libgnutls.dll, whose version we know from our build chain
-			// Under linux, we ignore the version and take whatever the distro provides (and hope for the best)
-			if ((int)platformID == 2 && gnuTlsVersion != gnuTlsVersionNeededOnWindows) {
-				Exception nex = new GnuTlsException("GnuTLS library version must be " + gnuTlsVersionNeededOnWindows);
+			bool hasMinimumNeededGnuTlsVersion = Version.TryParse(gnuTlsVersion, out Version? installedGnuTlsVersion)
+				&& installedGnuTlsVersion >= minimumNeededGnuTlsVersion;
+
+			if (!hasMinimumNeededGnuTlsVersion) {
+				Exception nex = new GnuTlsException("GnuTLS library version must be at least " + minimumNeededGnuTlsVersion);
 				Logging.Log(nex.Message);
 				Logging.Log("FluentFTP.GnuTLS " + applicationVersion + " / GnuTLS " + gnuTlsVersion);
 				throw new GnuTlsException("GnuTLS .dll version validation error", nex);
